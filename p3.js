@@ -49,9 +49,13 @@ module.exports = `
                                               class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition resize-y focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 placeholder:text-slate-400"></textarea>
                                 </div>
                                 <div class="min-w-0">
-                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Category</label>
-                                    <select x-model="form.CATEGORY"
-                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <label class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                                        Category
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold normal-case tracking-normal"
+                                              :style="categoryBadgeStyle(form.CATEGORY)" x-text="form.CATEGORY"></span>
+                                    </label>
+                                    <select x-model="form.CATEGORY" :style="categoryFieldStyle()"
+                                            class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none transition focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                         <option value="FIXING">FIXING</option>
                                         <option value="MAINTENANCE">MAINTENANCE</option>
                                         <option value="TRAINING">TRAINING</option>
@@ -61,9 +65,13 @@ module.exports = `
                                     </select>
                                 </div>
                                 <div class="min-w-0">
-                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Technical Category</label>
-                                    <select x-model="form['TECHNICAL CATEGORY']"
-                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                    <label class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                                        Technical Category
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold normal-case tracking-normal"
+                                              :style="techCategoryBadgeStyle(form['TECHNICAL CATEGORY'])" x-show="form['TECHNICAL CATEGORY']" x-text="form['TECHNICAL CATEGORY']"></span>
+                                    </label>
+                                    <select x-model="form['TECHNICAL CATEGORY']" :style="techCategoryFieldStyle()"
+                                            class="w-full px-3.5 py-2.5 border rounded-xl text-sm outline-none transition focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                         <option value="">-- Pilih Technical Category --</option>
                                         <option value="HARDWARE.SERVERS">HARDWARE.SERVERS</option>
                                         <option value="HARDWARE.WORKSTATION">HARDWARE.WORKSTATION</option>
@@ -82,9 +90,14 @@ module.exports = `
                                     </select>
                                 </div>
                                 <div class="min-w-0">
-                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Device</label>
+                                    <label class="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                                        Device
+                                        <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold normal-case tracking-normal bg-cyan-50 text-cyan-700 border border-cyan-200" x-show="form.DEVICE">
+                                            <i class="fa-solid text-[9px]" :class="deviceIcon(form.DEVICE)"></i><span x-text="form.DEVICE"></span>
+                                        </span>
+                                    </label>
                                     <select x-model="form.DEVICE"
-                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                            class="w-full px-3.5 py-2.5 bg-cyan-50/60 border border-cyan-200 rounded-xl text-sm font-medium text-cyan-900 outline-none transition focus:bg-white focus:ring-2 focus:ring-cyan-500 focus:border-cyan-500">
                                         <option value="">-- Pilih Device --</option>
                                         <option value="Infrastructure">Infrastructure</option>
                                         <option value="PC">PC</option>
@@ -94,6 +107,7 @@ module.exports = `
                                         <option value="Router">Router</option>
                                         <option value="Switch">Switch</option>
                                         <option value="Monitor">Monitor</option>
+                                        <option value="Printer">Printer</option>
                                         <option value="Kabel">Kabel</option>
                                         <option value="UPS">UPS</option>
                                         <option value="Xero">Xero</option>

@@ -122,6 +122,94 @@ module.exports = `
                 monthNames() {
                     return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
                 },
+                // ================= Palet warna UI (badge & input) =================
+                // Satu sumber warna supaya badge di tabel dan warna input di form selalu sama.
+                // Dikirim sebagai inline style agar tidak bergantung pada class dinamis Tailwind.
+                CATEGORY_COLORS: {
+                    'FIXING':      { fg: '#be123c', bg: '#fff1f2', bd: '#fecdd3' }, // rose
+                    'MAINTENANCE': { fg: '#b45309', bg: '#fffbeb', bd: '#fde68a' }, // amber
+                    'TRAINING':    { fg: '#6d28d9', bg: '#f5f3ff', bd: '#ddd6fe' }, // violet
+                    'PROJECT':     { fg: '#1d4ed8', bg: '#eff6ff', bd: '#bfdbfe' }, // blue
+                    'DESIGN':      { fg: '#a21caf', bg: '#fdf4ff', bd: '#f5d0fe' }, // fuchsia
+                    'DAILY CASE':  { fg: '#0f766e', bg: '#f0fdfa', bd: '#99f6e4' }  // teal
+                },
+                TECH_COLORS: {
+                    'HARDWARE': { fg: '#4338ca', bg: '#eef2ff', bd: '#c7d2fe' }, // indigo
+                    'SOFTWARE': { fg: '#7e22ce', bg: '#faf5ff', bd: '#e9d5ff' }, // purple
+                    'SERVICES': { fg: '#0e7490', bg: '#ecfeff', bd: '#a5f3fc' }  // cyan
+                },
+                SITE_COLORS: {
+                    'OMMA':    { fg: '#0f766e', bg: '#f0fdfa', bd: '#99f6e4' },
+                    'HO':      { fg: '#b45309', bg: '#fffbeb', bd: '#fde68a' },
+                    'THE RAZ': { fg: '#7c3aed', bg: '#f5f3ff', bd: '#ddd6fe' }
+                },
+                colorSet(store, key) {
+                    var k = String(key == null ? '' : key).toUpperCase().trim();
+                    return (store && store[k]) || { fg: '#475569', bg: '#f8fafc', bd: '#e2e8f0' };
+                },
+                categoryColor(value) {
+                    return this.colorSet(this.CATEGORY_COLORS, value);
+                },
+                // Gaya badge/pill kategori (tabel desktop & kartu mobile)
+                categoryBadgeStyle(value) {
+                    var c = this.categoryColor(value);
+                    return 'background-color:' + c.bg + ';color:' + c.fg + ';border:1px solid ' + c.bd + ';';
+                },
+                // Gaya aksen (garis warna tipis di kolom Task ID & border kartu mobile)
+                categoryAccentStyle(value) {
+                    return 'background-color:' + this.categoryColor(value).fg + ';';
+                },
+                categoryBorderStyle(value) {
+                    return 'border-left:4px solid ' + this.categoryColor(value).fg + ';';
+                },
+                // Warna select Category di form mengikuti kategori yang sedang dipilih
+                categoryFieldStyle() {
+                    var c = this.categoryColor(this.form && this.form.CATEGORY);
+                    return 'background-color:' + c.bg + ';color:' + c.fg + ';border-color:' + c.bd + ';font-weight:600;';
+                },
+                techCategoryColor(value) {
+                    var raw = (value == null || value === '') ? (this.form && this.form['TECHNICAL CATEGORY']) : value;
+                    var head = String(raw == null ? '' : raw).split('.')[0];
+                    return this.colorSet(this.TECH_COLORS, head);
+                },
+                techCategoryFieldStyle() {
+                    var c = this.techCategoryColor();
+                    return 'background-color:' + c.bg + ';color:' + c.fg + ';border-color:' + c.bd + ';font-weight:600;';
+                },
+                techCategoryBadgeStyle(value) {
+                    var c = this.techCategoryColor(value);
+                    return 'background-color:' + c.bg + ';color:' + c.fg + ';border:1px solid ' + c.bd + ';';
+                },
+                siteBadgeStyle(value) {
+                    var c = this.colorSet(this.SITE_COLORS, value);
+                    return 'background-color:' + c.bg + ';color:' + c.fg + ';border:1px solid ' + c.bd + ';';
+                },
+                // Ikon kecil untuk kolom/kartu Device
+                deviceIcon(value) {
+                    var map = {
+                        'Infrastructure': 'fa-network-wired',
+                        'PC': 'fa-desktop',
+                        'Laptop': 'fa-laptop',
+                        'Tab': 'fa-tablet-screen-button',
+                        'Printer': 'fa-print',
+                        'Access Point': 'fa-wifi',
+                        'Router': 'fa-network-wired',
+                        'Switch': 'fa-server',
+                        'Monitor': 'fa-display',
+                        'Kabel': 'fa-ethernet',
+                        'UPS': 'fa-battery-full',
+                        'Xero': 'fa-calculator',
+                        'Server Room': 'fa-warehouse',
+                        'Email': 'fa-envelope',
+                        'IOT': 'fa-microchip',
+                        'CCTV': 'fa-video',
+                        'Phone': 'fa-phone',
+                        'Website': 'fa-globe',
+                        'Server': 'fa-server',
+                        'Payment Gateway': 'fa-credit-card'
+                    };
+                    return map[value] || 'fa-tag';
+                },
                 // Mengintip TASK ID berikutnya (IT-IR-001, IT-IR-002, dst).
                 // Nomor TIDAK dianggap terpakai hanya karena modal dibuka: counter baru
                 // disimpan saat task benar-benar disimpan (lihat commitTaskId).
