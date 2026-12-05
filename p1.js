@@ -19,9 +19,10 @@ module.exports = `<!DOCTYPE html>
                     <p class="text-xs text-emerald-200 opacity-80">Google Sheets Records Sync Enabled</p>
                 </div>
             </div>
-            <a :href="sheetUrl" target="_blank" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm transition flex items-center gap-2 shadow-sm" title="Open Google Spreadsheet">
-                <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">Spreadsheet</span>
-            </a>
+            <!-- Ikon pengaturan (gear) sengaja disembunyikan dari header.
+                 Modal Settings tetap ada dan bisa dibuka lewat shortcut Ctrl+Alt+S
+                 (atau set showSettings = true dari console bila perlu). -->
+            <div class="flex items-center gap-2" x-on:keydown.window.ctrl.alt.s.prevent="showSettings = true"></div>
         </div>
     </header>
     <main class="max-w-7xl mx-auto px-4 py-8 flex-grow w-full">

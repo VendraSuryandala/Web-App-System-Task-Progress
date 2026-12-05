@@ -19,9 +19,10 @@
                     <p class="text-xs text-emerald-200 opacity-80">Google Sheets Records Sync Enabled</p>
                 </div>
             </div>
-            <a :href="sheetUrl" target="_blank" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-sm transition flex items-center gap-2 shadow-sm" title="Open Google Spreadsheet">
-                <i class="fa-solid fa-file-excel"></i> <span class="hidden sm:inline">Spreadsheet</span>
-            </a>
+            <!-- Ikon pengaturan (gear) sengaja disembunyikan dari header.
+                 Modal Settings tetap ada dan bisa dibuka lewat shortcut Ctrl+Alt+S
+                 (atau set showSettings = true dari console bila perlu). -->
+            <div class="flex items-center gap-2" x-on:keydown.window.ctrl.alt.s.prevent="showSettings = true"></div>
         </div>
     </header>
     <main class="max-w-7xl mx-auto px-4 py-8 flex-grow w-full">
@@ -61,14 +62,25 @@
                         <div class="bg-white p-4 rounded-2xl shadow-sm border-2 border-slate-200 space-y-3">
                             <div class="flex justify-between items-center">
                                 <span class="font-mono text-xs font-bold text-blue-600" x-text="r['TASK ID']"></span>
-                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100" x-text="r.STATUS"></span>
+                                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-semibold" :class="r.STATUS === 'DONE' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-amber-50 text-amber-700 border border-amber-100'" x-text="r.STATUS"></span>
                             </div>
                             <div class="font-semibold text-slate-800 text-sm" x-text="r['TASK DESCRIPTION']"></div>
                             <div class="text-xs text-slate-500 p-2.5 rounded-xl">
                                 <span class="font-medium text-slate-700" x-text="r.Site"></span> • 
                                 <span x-text="r.DEVICE"></span> • 
-                                <span x-text="formatDate(r['DATE ISSUE'])"></span>
+                                <span :title="formatDateLong(r['DATE ISSUE'])" x-text="formatDate(r['DATE ISSUE'])"></span>
                             </div>
+                            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-500">
+                                <div><span class="font-semibold text-slate-600">Target:</span> <span :title="formatDateLong(r['TARGET DATE'])" x-text="formatDate(r['TARGET DATE'])"></span></div>
+                                <div><span class="font-semibold text-slate-600">Solved:</span> <span :title="formatDateLong(r['SOLVED DATE'])" x-text="formatDate(r['SOLVED DATE'])"></span></div>
+                                <div><span class="font-semibold text-slate-600">Tech:</span> <span x-text="r['TECHNICAL CATEGORY']"></span></div>
+                                <div><span class="font-semibold text-slate-600">Progress:</span> <span x-text="r['DAY PROGRESS']"></span> hari</div>
+                                <div><span class="font-semibold text-slate-600">Month:</span> <span x-text="r.MONTH"></span> <span x-text="r.YEAR"></span></div>
+                                <div><span class="font-semibold text-slate-600">Critical:</span> <span x-text="r['CRITICAL ISSUE? (YES/NO)']"></span></div>
+                            </div>
+                            <div class="text-[11px] text-slate-500" x-show="r['ACTION PLAN']"><span class="font-semibold text-slate-600">Action Plan:</span> <span x-text="r['ACTION PLAN']"></span></div>
+                            <div class="text-[11px] text-slate-500" x-show="r['ACTION TAKEN']"><span class="font-semibold text-slate-600">Action Taken:</span> <span x-text="r['ACTION TAKEN']"></span></div>
+                            <div class="text-[11px] text-slate-500" x-show="r.REMARKS"><span class="font-semibold text-slate-600">Remarks:</span> <span x-text="r.REMARKS"></span></div>
                             <div class="flex justify-between items-center pt-2 border-t border-slate-100">
                                 <span class="text-xs text-slate-500 font-medium">PIC: <strong class="text-slate-700" x-text="r.PIC"></strong></span>
                                 <div class="flex gap-1.5">
@@ -78,246 +90,388 @@
                             </div>
                         </div>
                     </template>
+                    <div x-show="filteredRecords.length === 0" class="bg-white p-8 rounded-2xl border-2 border-dashed border-slate-200 text-center text-slate-400">
+                        <i class="fa-solid fa-inbox text-2xl mb-2 block"></i>
+                        <p class="text-sm" x-text="records.length === 0 ? 'Belum ada task. Klik Tambah Task untuk mulai.' : 'Tidak ada task yang cocok dengan pencarian / filter.'"></p>
+                    </div>
+
                 </div>
 
-                <!-- Desktop View Table -->
+                <!-- Desktop View Table: semua kolom, geser ke kanan untuk detail lainnya -->
                 <div class="hidden lg:block bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="flex items-center justify-between gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-[11px] text-slate-500">
+                        <span class="font-medium"><i class="fa-solid fa-table-columns mr-1.5 text-slate-400"></i><span x-text="filteredRecords.length"></span> task • semua kolom ditampilkan</span>
+                        <span class="flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-arrows-left-right text-slate-400"></i> Geser tabel ke kanan untuk detail lainnya</span>
+                    </div>
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
+                        <table class="min-w-max w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-slate-50 text-slate-600 uppercase text-[11px] font-semibold border-b border-slate-200">
-                                <th class="p-3.5">Task ID</th>
-                                <th class="p-3.5">Date</th>
-                                <th class="p-3.5">Site / Device</th>
+                                <th class="p-3.5 sticky left-0 z-20 bg-slate-50 shadow-[inset_-1px_0_0_0_#e2e8f0]">Task ID</th>
+                                <th class="p-3.5">Date Issue</th>
+                                <th class="p-3.5">Target Date</th>
+                                <th class="p-3.5">Site</th>
+                                <th class="p-3.5">Device</th>
                                 <th class="p-3.5">Category</th>
+                                <th class="p-3.5">Technical Category</th>
                                 <th class="p-3.5">Description</th>
+                                <th class="p-3.5">Action Plan</th>
+                                <th class="p-3.5">Action Taken</th>
                                 <th class="p-3.5">PIC</th>
                                 <th class="p-3.5">Status</th>
-                                <th class="p-3.5 text-right">Aksi</th>
+                                <th class="p-3.5">Critical</th>
+                                <th class="p-3.5">Solved Date</th>
+                                <th class="p-3.5">Day Progress</th>
+                                <th class="p-3.5">Month</th>
+                                <th class="p-3.5">Year</th>
+                                <th class="p-3.5">Remarks</th>
+                                <th class="p-3.5">Data Quality</th>
+                                <th class="p-3.5 text-right sticky right-0 z-20 bg-slate-50 shadow-[inset_1px_0_0_0_#e2e8f0]">Aksi</th>
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-sm">
                             <template x-for="r in filteredRecords" :key="r['TASK ID']">
-                                <tr class="hover:bg-slate-50 transition">
-                                    <td class="p-3.5 font-mono text-xs font-bold text-blue-600" x-text="r['TASK ID']"></td>
-                                    <td class="p-3.5 text-xs text-slate-600" x-text="formatDate(r['DATE ISSUE'])"></td>
-                                    <td class="p-3.5">
-                                        <div class="font-semibold text-slate-800" x-text="r.Site"></div>
-                                        <div class="text-[11px] text-slate-400" x-text="r.DEVICE"></div>
-                                    </td>
-                                    <td class="p-3.5"><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-medium" x-text="r.CATEGORY"></span></td>
-                                    <td class="p-3.5 max-w-xs"><div class="font-medium text-slate-800 truncate" x-text="r['TASK DESCRIPTION']"></div></td>
-                                    <td class="p-3.5 text-xs text-slate-600" x-text="r.PIC"></td>
-                                    <td class="p-3.5"><span class="px-2.5 py-1 rounded-full text-[11px] font-semibold" :class="r.STATUS === 'DONE' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-amber-50 text-amber-700 border border-amber-100'" x-text="r.STATUS"></span></td>
-                                    <td class="p-3.5 text-right space-x-1">
-                                        <button @click="editRecord(r)" class="p-1.5 bg-slate-50 hover:bg-blue-50 text-slate-400 hover:text-blue-600 rounded-lg transition"><i class="fa-solid fa-pen text-[11px]"></i></button>
-                                        <button @click="deleteRecord(r['TASK ID'])" class="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg transition"><i class="fa-solid fa-trash text-[11px]"></i></button>
+                                <tr class="hover:bg-slate-50 transition group">
+                                    <td class="p-3.5 font-mono text-xs font-bold text-blue-600 sticky left-0 z-10 bg-white group-hover:bg-slate-50 shadow-[inset_-1px_0_0_0_#e2e8f0] whitespace-nowrap" x-text="r['TASK ID']"></td>
+                                    <td class="p-3.5 text-xs text-slate-600 whitespace-nowrap" :title="formatDateLong(r['DATE ISSUE'])" x-text="formatDate(r['DATE ISSUE'])"></td>
+                                    <td class="p-3.5 text-xs text-slate-600 whitespace-nowrap" :title="formatDateLong(r['TARGET DATE'])" x-text="formatDate(r['TARGET DATE'])"></td>
+                                    <td class="p-3.5 font-semibold text-slate-800 whitespace-nowrap" x-text="r.Site"></td>
+                                    <td class="p-3.5 text-xs text-slate-500 whitespace-nowrap" x-text="r.DEVICE"></td>
+                                    <td class="p-3.5"><span class="px-2 py-0.5 bg-slate-100 text-slate-700 rounded text-[11px] font-medium whitespace-nowrap" x-text="r.CATEGORY"></span></td>
+                                    <td class="p-3.5 text-xs text-slate-600 whitespace-nowrap" x-text="r['TECHNICAL CATEGORY']"></td>
+                                    <td class="p-3.5"><div class="font-medium text-slate-800 max-w-[240px] truncate" :title="r['TASK DESCRIPTION']" x-text="r['TASK DESCRIPTION']"></div></td>
+                                    <td class="p-3.5"><div class="text-xs text-slate-600 max-w-[200px] truncate" :title="r['ACTION PLAN']" x-text="r['ACTION PLAN']"></div></td>
+                                    <td class="p-3.5"><div class="text-xs text-slate-600 max-w-[200px] truncate" :title="r['ACTION TAKEN']" x-text="r['ACTION TAKEN']"></div></td>
+                                    <td class="p-3.5 text-xs text-slate-600 whitespace-nowrap" x-text="r.PIC"></td>
+                                    <td class="p-3.5"><span class="px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap" :class="r.STATUS === 'DONE' ? 'bg-emerald-50 text-emerald-700 border border-emerald-100' : 'bg-amber-50 text-amber-700 border border-amber-100'" x-text="r.STATUS"></span></td>
+                                    <td class="p-3.5"><span class="px-2 py-0.5 rounded text-[11px] font-semibold whitespace-nowrap" :class="r['CRITICAL ISSUE? (YES/NO)'] === 'YES' ? 'bg-rose-50 text-rose-600 border border-rose-100' : 'bg-slate-100 text-slate-500'" x-text="r['CRITICAL ISSUE? (YES/NO)']"></span></td>
+                                    <td class="p-3.5 text-xs text-slate-600 whitespace-nowrap" :title="formatDateLong(r['SOLVED DATE'])" x-text="formatDate(r['SOLVED DATE'])"></td>
+                                    <td class="p-3.5 text-xs font-bold text-blue-600 whitespace-nowrap" x-text="r['DAY PROGRESS']"></td>
+                                    <td class="p-3.5 text-xs text-slate-600 whitespace-nowrap" x-text="r.MONTH"></td>
+                                    <td class="p-3.5 text-xs text-slate-600 whitespace-nowrap" x-text="r.YEAR"></td>
+                                    <td class="p-3.5"><div class="text-xs text-slate-600 max-w-[200px] truncate" :title="r.REMARKS" x-text="r.REMARKS"></div></td>
+                                    <td class="p-3.5"><span class="px-2 py-0.5 bg-slate-100 text-slate-500 rounded text-[11px] whitespace-nowrap" x-text="r['DATA QUALITY']"></span></td>
+                                    <td class="p-3.5 text-right space-x-1 sticky right-0 z-10 bg-white group-hover:bg-slate-50 shadow-[inset_1px_0_0_0_#e2e8f0]">
+                                        <button @click="editRecord(r)" title="Edit task" aria-label="Edit task" class="p-1.5 bg-slate-50 hover:bg-blue-50 text-slate-400 hover:text-blue-600 rounded-lg transition"><i class="fa-solid fa-pen text-[11px]"></i></button>
+                                        <button @click="deleteRecord(r['TASK ID'])" title="Hapus task" aria-label="Hapus task" class="p-1.5 bg-slate-50 hover:bg-rose-50 text-slate-400 hover:text-rose-600 rounded-lg transition"><i class="fa-solid fa-trash text-[11px]"></i></button>
                                     </td>
                                 </tr>
                             </template>
+                            <tr x-show="filteredRecords.length === 0">
+                                <td colspan="20" class="p-10 text-center text-slate-400">
+                                    <i class="fa-solid fa-inbox text-2xl mb-2 block"></i>
+                                    <span class="text-sm" x-text="records.length === 0 ? 'Belum ada task. Klik Tambah Task untuk mulai.' : 'Tidak ada task yang cocok dengan pencarian / filter.'"></span>
+                                </td>
+                            </tr>
                         </tbody>
-                    </table>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </main>
 
     <!-- Modal Form -->
-    <div x-show="showModal" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4" style="display: none;">
-        <div class="flex min-h-full items-center justify-center py-10">
-            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col relative">
-                <div class="flex justify-between items-center border-b p-6 bg-white shrink-0">
-                    <h3 class="font-bold text-xl text-slate-800" x-text="isEdit ? 'Edit Task' : 'Tambah Task Baru'"></h3>
-                    <button @click="showModal = false" class="text-slate-400 hover:text-rose-500 transition-colors font-bold text-3xl">&times;</button>
-                </div>
-                <div class="p-6">
-                    <form @submit.prevent="saveRecord()" class="space-y-5">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5 tracking-wider">Task ID</label>
-                                <input type="text" x-model="form['TASK ID']" class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-400 cursor-not-allowed" readonly>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-bold text-slate-500 uppercase mb-1.5 tracking-wider">Site</label>
-                                <select x-model="form.Site" required class="w-full px-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition-all outline-none appearance-none">
-                                    <option value="">-- Pilih Site --</option>
-                                    <option value="OMMA">OMMA</option>
-                                    <option value="HO">HO</option>
-                                    <option value="The Raz">The Raz</option>
-                                </select>
-                            </div>
+    <div x-show="showModal" @keydown.escape.window="showModal = false"
+         class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/60 p-4" style="display: none;">
+        <div class="flex min-h-full items-center justify-center">
+            <div class="bg-white rounded-2xl shadow-2xl w-full max-w-2xl overflow-hidden ring-1 ring-slate-900/5">
+
+                <form @submit.prevent="saveRecord()" class="flex flex-col max-h-[90vh]">
+
+                    <!-- Header modal -->
+                    <div class="flex items-start justify-between gap-4 px-6 py-4 border-b border-slate-200 shrink-0">
+                        <div class="min-w-0">
+                            <h3 class="font-bold text-lg text-slate-800" x-text="isEdit ? 'Edit Task' : 'Tambah Task Baru'"></h3>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Tanda <span class="text-rose-500 font-semibold">*</span> wajib diisi
+                                <span class="text-slate-300 mx-1">&middot;</span>
+                                Tanggal format <span class="font-semibold text-slate-600">DD/MM/YYYY</span>
+                            </p>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Date Issue</label>
-                        <input type="date" x-model="form['DATE ISSUE']" required class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
+                        <button type="button" @click="showModal = false" aria-label="Tutup form"
+                                class="shrink-0 w-9 h-9 inline-flex items-center justify-center rounded-lg text-2xl leading-none text-slate-400 hover:text-rose-500 hover:bg-slate-100 transition-colors">&times;</button>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Target Date</label>
-                        <input type="date" x-model="form['TARGET DATE']" required class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
+
+                    <!-- Isi form (area scroll) -->
+                    <div class="px-6 py-5 space-y-7 overflow-y-auto grow">
+
+                        <!-- 1. Detail Task -->
+                        <section class="space-y-4">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Detail Task</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Task ID</label>
+                                    <input type="text" x-model="form['TASK ID']" readonly
+                                           class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-slate-500 cursor-not-allowed">
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Site <span class="text-rose-500">*</span></label>
+                                    <select x-model="form.Site" required
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="">-- Pilih Site --</option>
+                                        <option value="OMMA">OMMA</option>
+                                        <option value="HO">HO</option>
+                                        <option value="The Raz">The Raz</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-0 sm:col-span-2">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Task Description <span class="text-rose-500">*</span></label>
+                                    <textarea x-model="form['TASK DESCRIPTION']" rows="3" required placeholder="Jelaskan masalah / pekerjaan yang ditangani..."
+                                              class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition resize-y focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 placeholder:text-slate-400"></textarea>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Category</label>
+                                    <select x-model="form.CATEGORY"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="FIXING">FIXING</option>
+                                        <option value="MAINTENANCE">MAINTENANCE</option>
+                                        <option value="TRAINING">TRAINING</option>
+                                        <option value="PROJECT">PROJECT</option>
+                                        <option value="DESIGN">DESIGN</option>
+                                        <option value="DAILY CASE">DAILY CASE</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Technical Category</label>
+                                    <select x-model="form['TECHNICAL CATEGORY']"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="">-- Pilih Technical Category --</option>
+                                        <option value="HARDWARE.SERVERS">HARDWARE.SERVERS</option>
+                                        <option value="HARDWARE.WORKSTATION">HARDWARE.WORKSTATION</option>
+                                        <option value="HARDWARE.PERIPHERALS">HARDWARE.PERIPHERALS</option>
+                                        <option value="HARDWARE.NETWORK">HARDWARE.NETWORK</option>
+                                        <option value="HARDWARE.MISC / OTHERS">HARDWARE.MISC / OTHERS</option>
+                                        <option value="SOFTWARE.SERVERS">SOFTWARE.SERVERS</option>
+                                        <option value="SOFTWARE.OS">SOFTWARE.OS</option>
+                                        <option value="SOFTWARE.APPLICATION">SOFTWARE.APPLICATION</option>
+                                        <option value="SOFTWARE.MISC / OTHERS">SOFTWARE.MISC / OTHERS</option>
+                                        <option value="SERVICES.EMAIL">SERVICES.EMAIL</option>
+                                        <option value="SERVICES.CLOUD">SERVICES.CLOUD</option>
+                                        <option value="SERVICES.INTERNET">SERVICES.INTERNET</option>
+                                        <option value="SERVICES.LICENSE">SERVICES.LICENSE</option>
+                                        <option value="SERVICES.MISC / OTHERS">SERVICES.MISC / OTHERS</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Device</label>
+                                    <select x-model="form.DEVICE"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="">-- Pilih Device --</option>
+                                        <option value="Infrastructure">Infrastructure</option>
+                                        <option value="PC">PC</option>
+                                        <option value="Laptop">Laptop</option>
+                                        <option value="Tab">Tab</option>
+                                        <option value="Access Point">Access Point</option>
+                                        <option value="Router">Router</option>
+                                        <option value="Switch">Switch</option>
+                                        <option value="Monitor">Monitor</option>
+                                        <option value="Kabel">Kabel</option>
+                                        <option value="UPS">UPS</option>
+                                        <option value="Xero">Xero</option>
+                                        <option value="Server Room">Server Room</option>
+                                        <option value="Email">Email</option>
+                                        <option value="IOT">IOT</option>
+                                        <option value="CCTV">CCTV</option>
+                                        <option value="Phone">Phone</option>
+                                        <option value="Website">Website</option>
+                                        <option value="Server">Server</option>
+                                        <option value="Payment Gateway">Payment Gateway</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Action Plan</label>
+                                    <input type="text" x-model="form['ACTION PLAN']" placeholder="Rencana penanganan"
+                                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500 placeholder:text-slate-400">
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 2. Jadwal -->
+                        <section class="space-y-4">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Jadwal &amp; Periode</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Date Issue <span class="text-rose-500">*</span> <span class="text-slate-400 font-medium normal-case tracking-normal">(DD/MM/YYYY)</span></label>
+                                    <div class="flex items-stretch gap-2">
+                                        <input type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" required
+                                               :value="formatDate(form['DATE ISSUE'])"
+                                               @input="onDateInput('DATE ISSUE', $event)"
+                                               @blur="commitDate('DATE ISSUE', $event)"
+                                               @keydown.enter.prevent="$event.target.blur()"
+                                               class="w-full min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-wide text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <div class="relative w-11 shrink-0">
+                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"><i class="fa-solid fa-calendar-days"></i></span>
+                                            <input type="date" x-model="form['DATE ISSUE']" @change="syncMonthYear()" aria-label="Pilih Date Issue dari kalender"
+                                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        </div>
+                                    </div>
+                                    <p class="mt-1.5 text-[11px] text-slate-500" x-show="form['DATE ISSUE']">Terbaca: <span class="font-semibold text-slate-700" x-text="formatDateLong(form['DATE ISSUE'])"></span></p>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Target Date <span class="text-rose-500">*</span> <span class="text-slate-400 font-medium normal-case tracking-normal">(DD/MM/YYYY)</span></label>
+                                    <div class="flex items-stretch gap-2">
+                                        <input type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" required
+                                               :value="formatDate(form['TARGET DATE'])"
+                                               @input="onDateInput('TARGET DATE', $event)"
+                                               @blur="commitDate('TARGET DATE', $event)"
+                                               @keydown.enter.prevent="$event.target.blur()"
+                                               class="w-full min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-wide text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <div class="relative w-11 shrink-0">
+                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"><i class="fa-solid fa-calendar-days"></i></span>
+                                            <input type="date" x-model="form['TARGET DATE']" aria-label="Pilih Target Date dari kalender"
+                                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        </div>
+                                    </div>
+                                    <p class="mt-1.5 text-[11px] text-slate-500" x-show="form['TARGET DATE']">Terbaca: <span class="font-semibold text-slate-700" x-text="formatDateLong(form['TARGET DATE'])"></span></p>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Solved Date <span class="text-slate-400 font-medium normal-case tracking-normal">(DD/MM/YYYY)</span></label>
+                                    <div class="flex items-stretch gap-2">
+                                        <input type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY"
+                                               :value="formatDate(form['SOLVED DATE'])"
+                                               @input="onDateInput('SOLVED DATE', $event)"
+                                               @blur="commitDate('SOLVED DATE', $event)"
+                                               @keydown.enter.prevent="$event.target.blur()"
+                                               class="w-full min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-wide text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <div class="relative w-11 shrink-0">
+                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"><i class="fa-solid fa-calendar-days"></i></span>
+                                            <input type="date" x-model="form['SOLVED DATE']" aria-label="Pilih Solved Date dari kalender"
+                                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                        </div>
+                                    </div>
+                                    <p class="mt-1.5 text-[11px] text-slate-500" x-show="form['SOLVED DATE']">Terbaca: <span class="font-semibold text-slate-700" x-text="formatDateLong(form['SOLVED DATE'])"></span></p>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Remarks</label>
+                                    <input type="text" x-model="form.REMARKS" placeholder="Catatan tambahan (opsional)"
+                                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Month</label>
+                                    <select x-model="form.MONTH" @change="applyMonthYear()"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <template x-for="m in monthOptions" :key="m">
+                                            <option :value="m" x-text="m"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Year</label>
+                                    <select x-model="form.YEAR" @change="applyMonthYear()"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <template x-for="y in yearOptions" :key="y">
+                                            <option :value="y" x-text="y"></option>
+                                        </template>
+                                    </select>
+                                </div>
+                            </div>
+                        </section>
+
+                        <!-- 3. Status & Progres -->
+                        <section class="space-y-4">
+                            <h4 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Status &amp; Progres</h4>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">PIC <span class="text-rose-500">*</span></label>
+                                    <select x-model="form.PIC" required
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="">-- Pilih PIC --</option>
+                                        <option value="Yuda">Yuda</option>
+                                        <option value="Vendra">Vendra</option>
+                                        <option value="Training">Training</option>
+                                        <option value="Yuda &amp; Vendra">Yuda &amp; Vendra</option>
+                                        <option value="Yuda &amp; Training">Yuda &amp; Training</option>
+                                        <option value="Vendra &amp; Training">Vendra &amp; Training</option>
+                                        <option value="Yuda, Vendra &amp; Training">Yuda, Vendra &amp; Training</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Status</label>
+                                    <select x-model="form.STATUS"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="DONE">DONE</option>
+                                        <option value="IN PROGRESS">IN PROGRESS</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Critical Issue?</label>
+                                    <select x-model="form['CRITICAL ISSUE? (YES/NO)']"
+                                            class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                        <option value="NO">NO</option>
+                                        <option value="YES">YES</option>
+                                    </select>
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Action Taken</label>
+                                    <input type="text" x-model="form['ACTION TAKEN']" placeholder="Tindakan yang sudah dilakukan"
+                                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Data Quality</label>
+                                    <input type="text" x-model="form['DATA QUALITY']" value="OK"
+                                           class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                </div>
+                                <div class="min-w-0">
+                                    <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Day Progress</label>
+                                    <div x-effect="form['DAY PROGRESS'] = calcDayProgress()">
+                                        <input type="text" :value="calcDayProgress()" readonly aria-label="Day progress otomatis dari tanggal"
+                                               class="w-full px-3.5 py-2.5 bg-slate-100 border border-slate-200 rounded-xl text-sm font-bold text-blue-600 cursor-not-allowed">
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                    </div><!-- /body -->
+
+                    <!-- Footer: tombol aksi selalu di paling bawah -->
+                    <div class="flex items-center justify-end gap-2 px-6 py-4 border-t border-slate-200 bg-slate-50 shrink-0">
+                        <button type="button" @click="showModal = false"
+                                class="px-5 py-2.5 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-semibold transition-colors hover:bg-slate-100">Batal</button>
+                        <button type="submit"
+                                class="px-6 py-2.5 bg-blue-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-blue-200 transition-colors hover:bg-blue-700"
+                                x-text="isEdit ? 'Simpan Perubahan' : 'Tambah Task'"></button>
                     </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Category</label>
-                        <select x-model="form.CATEGORY" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                            <option value="FIXING">FIXING</option>
-                            <option value="MAINTENANCE">MAINTENANCE</option>
-                            <option value="TRAINING">TRAINING</option>
-                            <option value="PROJECT">PROJECT</option>
-                            <option value="DESIGN">DESIGN</option>
-                            <option value="DAILY CASE">DAILY CASE</option>
-                            
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Technical Category</label>
-                        <select x-model="form['TECHNICAL CATEGORY']" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="">-- Pilih Technical Category --</option>
-                            <option value="HARDWARE.SERVERS">HARDWARE.SERVERS</option>
-                            <option value="HARDWARE.WORKSTATION">HARDWARE.WORKSTATION</option>
-                            <option value="HARDWARE.PERIPHERALS">HARDWARE.PERIPHERALS</option>
-                            <option value="HARDWARE.NETWORK">HARDWARE.NETWORK</option>
-                            <option value="HARDWARE.MISC / OTHERS">HARDWARE.MISC / OTHERS</option>
-                            <option value="SOFTWARE.SERVERS">SOFTWARE.SERVERS</option>
-                            <option value="SOFTWARE.OS">SOFTWARE.OS</option>
-                            <option value="SOFTWARE.APPLICATION">SOFTWARE.APPLICATION</option>
-                            <option value="SOFTWARE.MISC / OTHERS">SOFTWARE.MISC / OTHERS</option>
-                            <option value="SERVICES.EMAIL">SERVICES.EMAIL</option>
-                            <option value="SERVICES.CLOUD">SERVICES.CLOUD</option>
-                            <option value="SERVICES.INTERNET">SERVICES.INTERNET</option>
-                            <option value="SERVICES.LICENSE">SERVICES.LICENSE</option>
-                            <option value="SERVICES.MISC / OTHERS">SERVICES.MISC / OTHERS</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Device</label>
-                        <select x-model="form.DEVICE" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                            <option value="">-- Pilih Device --</option>
-                            <option value="Infrastructure">Infrastructure</option>
-                            <option value="PC">PC</option>
-                            <option value="Laptop">Laptop</option>
-                            <option value="Tab">Tab</option>
-                            <option value="Access Point">Access Point</option>
-                            <option value="Router">Router</option>
-                            <option value="Switch">Switch</option>
-                            <option value="Monitor">Monitor</option>
-                            <option value="Kabel">Kabel</option>
-                            <option value="UPS">UPS</option>
-                            <option value="Xero">Xero</option>
-                            <option value="Server Room">Server Room</option>
-                            <option value="Email">Email</option>
-                            <option value="IOT">IOT</option>
-                            <option value="CCTV">CCTV</option>
-                            <option value="Phone">Phone</option>
-                            <option value="Website">Website</option>
-                            <option value="Server">Server</option>
-                            <option value="Payment Gateway">Payment Gateway</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Action Plan</label>
-                        <input type="text" x-model="form['ACTION PLAN']" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Task Description</label>
-                    <textarea x-model="form['TASK DESCRIPTION']" rows="2" required class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm"></textarea>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Action Taken</label>
-                        <input type="text" x-model="form['ACTION TAKEN']" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">PIC</label>
-                        <select x-model="form.PIC" required class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm appearance-none focus:outline-none focus:ring-2 focus:ring-blue-500">
-                            <option value="">-- Pilih PIC --</option>
-                            <option value="Yuda">Yuda</option>
-                            <option value="Vendra">Vendra</option>
-                            <option value="Training">Training</option>
-                            <option value="Yuda & Vendra">Yuda & Vendra</option>
-                            <option value="Yuda & Training">Yuda & Training</option>
-                            <option value="Vendra & Training">Vendra & Training</option>
-                            <option value="Yuda, Vendra & Training">Yuda, Vendra & Training</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Status</label>
-                        <select x-model="form.STATUS" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                            <option value="DONE">DONE</option>
-                            <option value="IN PROGRESS">IN PROGRESS</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Critical Issue?</label>
-                        <select x-model="form['CRITICAL ISSUE? (YES/NO)']" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                            <option value="NO">NO</option>
-                            <option value="YES">YES</option>
-                        </select>
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Solved Date</label>
-                        <input type="date" x-model="form['SOLVED DATE']" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Remarks</label>
-                        <input type="text" x-model="form.REMARKS" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Month</label>
-                        <input type="text" x-model="form.MONTH" placeholder="October" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Year</label>
-                        <input type="text" x-model="form.YEAR" placeholder="2026" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                    </div>
-                </div>
-                <div class="grid grid-cols-2 gap-3">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Data Quality</label>
-                        <input type="text" x-model="form['DATA QUALITY']" value="OK" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Day Progress</label>
-                        <div x-effect="form['DAY PROGRESS'] = calcDayProgress()">
-                            <input type="text" :value="calcDayProgress()" class="w-full px-3 py-2 bg-slate-100 border rounded-xl text-sm font-bold text-blue-600" readonly>
-                        </div>
-                    </div>
-                </div>
+
                 </form>
-            </div>
-            <div class="flex justify-end gap-2 p-6 border-t bg-slate-50 sticky bottom-0">
-                <button type="button" @click="showModal = false" class="px-6 py-2 bg-white border border-slate-200 text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 transition">Batal</button>
-                <button @click="saveRecord()" class="px-8 py-2 bg-blue-600 text-white rounded-xl text-sm font-bold shadow-lg shadow-blue-200 hover:bg-blue-700 transition" x-text="isEdit ? 'Simpan Perubahan' : 'Tambah Task'"></button>
             </div>
         </div>
     </div>
 
-    <!-- Settings Modal (Google Apps Script Web App URL) -->
+    <!-- Settings Modal (Google Apps Script Web App URL + status sync) -->
     <div x-show="showSettings" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 overflow-y-auto" style="display: none;">
         <div class="bg-white rounded-2xl shadow-xl w-full max-w-lg p-6 space-y-4" @click.away="showSettings = false">
             <div class="flex justify-between items-center border-b pb-3">
                 <h3 class="font-bold text-lg"><i class="fa-solid fa-cloud text-blue-600 mr-2"></i> Google Sheets Sync Settings</h3>
-                <button @click="showSettings = false" class="text-slate-400 hover:text-slate-600 font-bold">&times;</button>
+                <button @click="showSettings = false" aria-label="Tutup" class="text-slate-400 hover:text-slate-600 font-bold text-2xl leading-none">&times;</button>
             </div>
-            <p class="text-xs text-slate-500">Masukkan URL Web App Google Apps Script dari Google Sheets Anda untuk mengaktifkan sinkronisasi otomatis.</p>
+            <p class="text-xs text-slate-500">Masukkan URL Web App Google Apps Script dari Google Sheets Anda untuk mengaktifkan sinkronisasi otomatis. URL disimpan di browser ini (localStorage).</p>
             <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">Web App URL</label>
                     <input type="text" x-model="webAppUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 bg-slate-50 border rounded-xl text-sm font-mono">
+                    <p class="text-[11px] text-slate-400 mt-1">Kosongkan bila ingin bekerja offline (data hanya di browser).</p>
                 </div>
-                <div class="flex justify-end gap-2 pt-3 border-t">
-                    <button type="button" @click="showSettings = false" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm">Tutup</button>
-                    <button type="button" @click="saveSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium">Simpan URL</button>
+                <div class="flex items-start gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+                    <i class="fa-solid fa-clock-rotate-left text-slate-400 mt-0.5"></i>
+                    <div class="text-xs space-y-0.5">
+                        <p class="text-slate-600">Perubahan menunggu sinkronisasi: <strong class="text-slate-800" x-text="syncPending"></strong></p>
+                        <p class="text-slate-400" x-show="syncPending > 0">Data tetap aman tersimpan di browser dan akan dikirim otomatis saat jaringan tersedia.</p>
+                        <p class="text-emerald-600" x-show="syncPending === 0">Semua perubahan sudah terkirim.</p>
+                    </div>
+                </div>
+                <a :href="sheetUrl" target="_blank" rel="noopener" class="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-100 text-xs font-medium hover:bg-emerald-100 transition">
+                    <i class="fa-solid fa-file-excel"></i> Buka Spreadsheet Records
+                </a>
+                <div class="flex flex-wrap justify-between gap-2 pt-3 border-t">
+                    <button type="button" @click="flushSync()" :disabled="syncPending === 0"
+                            class="px-4 py-2 bg-amber-100 text-amber-800 rounded-xl text-sm font-medium hover:bg-amber-200 transition disabled:opacity-40 disabled:cursor-not-allowed">
+                        <i class="fa-solid fa-rotate mr-1"></i> Kirim ulang sekarang
+                    </button>
+                    <div class="flex gap-2">
+                        <button type="button" @click="showSettings = false" class="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-sm">Tutup</button>
+                        <button type="button" @click="saveSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-xl text-sm font-medium hover:bg-blue-700 transition">Simpan URL</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -333,49 +487,249 @@
                 showSettings: false,
                 isEdit: false,
                 webAppUrl: 'https://script.google.com/macros/s/AKfycbzr4gcOE5wXex--hxHBQcp3w6HIn_GkFdeJP3SB0284KYBAX5mHwGWixu5EhaJrDhPU/exec',
-                // Link Spreadsheet asli Anda
+                // Link Spreadsheet asli Anda (tombol "Spreadsheet" di header sudah dihapus;
+                // properti ini disimpan bila nanti ingin dipakai lagi, mis. di Settings)
                 sheetUrl: 'https://docs.google.com/spreadsheets/d/1EDvp8HMxoSQS0uUXJPR58euXrqWe4x1eVk-TYUQwTe0/edit',
                 records: [],
                 form: {},
+                syncPending: 0,
                 init() {
+                    // URL Web App yang tersimpan di Settings menimpa nilai default
+                    let savedUrl = localStorage.getItem('it_sheets_url');
+                    if (savedUrl && savedUrl.trim()) this.webAppUrl = savedUrl.trim();
+
+                    this.syncPending = this.readSyncQueue().length;
+
+                    // Kirim ulang perubahan yang tertunda: saat app dibuka & saat jaringan kembali
+                    this.flushSync();
+                    if (typeof window !== 'undefined' && window.addEventListener) {
+                        window.addEventListener('online', () => { this.flushSync(); });
+                    }
+
                     this.fetchData();
                 },
                 async fetchData() {
                     try {
                         const response = await fetch(this.webAppUrl);
-                        this.records = await response.json();
-                        localStorage.setItem('it_rec', JSON.stringify(this.records));
+                        const data = await response.json();
+                        // Apps Script boleh mengembalikan array langsung atau { data: [...] }
+                        const rows = Array.isArray(data) ? data
+                            : (data && Array.isArray(data.data)) ? data.data
+                            : (data && Array.isArray(data.records)) ? data.records : [];
+                        if (!rows.length && !localStorage.getItem('it_rec')) {
+                            console.warn('Respons Sheets kosong / bukan array:', data);
+                        }
+                        if (rows.length) {
+                            this.records = rows;
+                            localStorage.setItem('it_rec', JSON.stringify(this.records));
+                        }
+                        if (Array.isArray(this.records) && this.records.length) this.resyncTaskCounter();
                     } catch (err) {
                         console.error('Gagal memuat data:', err);
                         const r = localStorage.getItem('it_rec');
                         if(r) try { this.records = JSON.parse(r); } catch(e){}
+                        if (Array.isArray(this.records) && this.records.length) this.resyncTaskCounter();
                     }
+                },
+                // Parser tanggal yang tahan berbagai format dari Google Sheets:
+                // - "2026-01-12"            (ISO date-only -> tanggal lokal apa adanya)
+                // - "2026-01-11T17:00:00Z"  (ISO + jam/timezone -> dikonversi ke waktu lokal)
+                // - "12-01-2026" / "12/01/2026" / "12.01.2026" (format Indonesia: DD-MM-YYYY)
+                // - Date object, atau format lain yang bisa dibaca new Date()
+                parseDate(val) {
+                    if (!val) return null;
+                    if (val instanceof Date) return isNaN(val.getTime()) ? null : val;
+
+                    const s = String(val).trim();
+                    if (!s) return null;
+
+                    let m;
+                    // 1) ISO date-only (YYYY-MM-DD)
+                    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+                    if (m) return new Date(parseInt(m[1], 10), parseInt(m[2], 10) - 1, parseInt(m[3], 10));
+
+                    // 2) DD-MM-YYYY / DD/MM/YYYY / DD.MM.YYYY (format yang dipakai aplikasi & Sheets)
+                    m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2,4})$/);
+                    if (m) {
+                        let day = parseInt(m[1], 10);
+                        let mon = parseInt(m[2], 10);
+                        let yr = parseInt(m[3], 10);
+                        if (yr < 100) yr += 2000;
+                        if (day >= 1 && day <= 31 && mon >= 1 && mon <= 12) return new Date(yr, mon - 1, day);
+                    }
+
+                    // 3) ISO lengkap dengan jam, mis. hasil Google Sheets: "2026-01-11T16:00:00.000Z".
+                    //    Google Sheets menyimpan tanggal sebagai tengah malam waktu spreadsheet,
+                    //    sehingga di JSON bisa muncul sebagai jam 16:00-17:00 UTC hari sebelumnya.
+                    //    Kolom ini isinya TANGGAL (bukan jam), jadi tempelkan ke tengah malam UTC
+                    //    terdekat agar tanggalnya tidak bergeser karena timezone browser berbeda.
+                    if (s.length >= 16 && s.charAt(4) === '-' && s.charAt(7) === '-' && (s.charAt(10) === 'T' || s.charAt(10) === ' ')) {
+                        const ty = parseInt(s.slice(0, 4), 10);
+                        const tmo = parseInt(s.slice(5, 7), 10);
+                        const tda = parseInt(s.slice(8, 10), 10);
+                        const thh = parseInt(s.slice(11, 13), 10);
+                        const tmi = parseInt(s.slice(14, 16), 10);
+                        const tss = s.length >= 19 ? parseInt(s.slice(17, 19), 10) : 0;
+                        if (ty && tmo >= 1 && tmo <= 12 && tda >= 1 && tda <= 31 && tmi === 0 && tss === 0) {
+                            // Sudah membawa offset sendiri (mis. +08:00) -> pakai tanggal apa adanya
+                            if (s.slice(-1) !== 'Z') return new Date(ty, tmo - 1, tda);
+                            const snapped = new Date(Math.round(Date.UTC(ty, tmo - 1, tda, thh, 0, 0) / 86400000) * 86400000);
+                            return new Date(snapped.getUTCFullYear(), snapped.getUTCMonth(), snapped.getUTCDate());
+                        }
+                    }
+
+                    // 4) Format lain yang bisa dibaca new Date()
+                    const d = new Date(s);
+                    return isNaN(d.getTime()) ? null : d;
                 },
                 calcDayProgress: function() {
                     if (!this.form['TASK ID']) return '';
-                    var startDate = this.form['DATE ISSUE'];
-                    if (!startDate) return '';
-                    var today = new Date();
-                    var start = new Date(startDate);
+                    var start = this.parseDate(this.form['DATE ISSUE']);
+                    if (!start) return '';
                     var status = this.form.STATUS;
-                    var solvedDate = this.form['SOLVED DATE'];
+                    var solved = this.parseDate(this.form['SOLVED DATE']);
                     if (status === 'DONE') {
-                        if (startDate && solvedDate) {
-                            var solved = new Date(solvedDate);
-                            return Math.max(0, Math.round((solved - start) / (1000 * 60 * 60 * 24)));
-                        }
-                        return '';
-                    } else {
-                        return Math.max(0, Math.round((today - start) / (1000 * 60 * 60 * 24)));
+                        if (!solved) return '';
+                        return Math.max(0, Math.round((solved - start) / (1000 * 60 * 60 * 24)));
                     }
+                    var today = new Date();
+                    today.setHours(0, 0, 0, 0);
+                    start.setHours(0, 0, 0, 0);
+                    return Math.max(0, Math.round((today - start) / (1000 * 60 * 60 * 24)));
+                },
+                monthNames() {
+                    return ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+                },
+                // Mengintip TASK ID berikutnya (IT-IR-001, IT-IR-002, dst).
+                // Nomor TIDAK dianggap terpakai hanya karena modal dibuka: counter baru
+                // disimpan saat task benar-benar disimpan (lihat commitTaskId).
+                generateUniqueTaskId() {
+                    var prefix = 'IT-IR-';
+                    var pad = 3;
+
+                    // 1) High-water mark: nomor terakhir yang pernah dipakai.
+                    //    Nilainya tidak pernah turun, jadi nomor task yang sudah dihapus tidak dipakai ulang.
+                    var counter = parseInt(localStorage.getItem('it_task_counter') || '0', 10);
+                    if (isNaN(counter) || counter < 0) counter = 0;
+
+                    // 2) Ambil nomor terbesar dari record yang sudah dimuat (termasuk data lama dari Sheets)
+                    this.records.forEach(function (r) {
+                        var id = String((r && r['TASK ID']) || '').trim();
+                        var m = id.match(/(\d+)$/);
+                        if (m) {
+                            var n = parseInt(m[1], 10);
+                            if (!isNaN(n) && n > counter) counter = n;
+                        }
+                    });
+
+                    // 3) Cari kandidat pertama yang benar-benar belum dipakai
+                    var candidate;
+                    do {
+                        counter += 1;
+                        candidate = prefix + String(counter).padStart(pad, '0');
+                    } while (this.records.some(function (r) {
+                        return String((r && r['TASK ID']) || '').trim().toUpperCase() === candidate;
+                    }));
+
+                    return candidate;
+                },
+                // Selaraskan high-water mark dengan data yang benar-benar ada.
+                // Bila counter sempat "kebablasan" (mis. karena percobaan input yang dibatalkan
+                // pada versi lama), nilainya diturunkan lagi ke nomor terbesar di data saat halaman
+                // dimuat, sehingga penomoran tetap rapat mengikuti data (mis. data terakhir
+                // IT-IR-002 -> berikutnya IT-IR-003).
+                resyncTaskCounter() {
+                    var max = 0;
+                    (this.records || []).forEach(function (r) {
+                        var m = String((r && r['TASK ID']) || '').match(/(\d+)$/);
+                        if (!m) return;
+                        var n = parseInt(m[1], 10);
+                        if (!isNaN(n) && n > max) max = n;
+                    });
+                    var cur = parseInt(localStorage.getItem('it_task_counter') || '0', 10);
+                    if (isNaN(cur) || cur < 0) cur = 0;
+                    if (cur > max) localStorage.setItem('it_task_counter', String(max));
+                },
+                // "Memesan" nomor ID yang benar-benar dipakai (dipanggil saat task disimpan).
+                // Counter tidak pernah turun, jadi nomor task yang sudah dihapus tidak dipakai ulang,
+                // tetapi nomor yang dibatalkan (modal ditutup) tidak ikut terpakai.
+                commitTaskId(id) {
+                    var m = String(id || '').match(/(\d+)$/);
+                    if (!m) return;
+                    var n = parseInt(m[1], 10);
+                    if (isNaN(n)) return;
+                    var cur = parseInt(localStorage.getItem('it_task_counter') || '0', 10);
+                    if (isNaN(cur) || cur < 0) cur = 0;
+                    if (n > cur) localStorage.setItem('it_task_counter', String(n));
+                },
+                // Isi otomatis MONTH & YEAR berdasarkan DATE ISSUE
+                syncMonthYear() {
+                    if (!this.form) return;
+                    var d = this.parseDate(this.form['DATE ISSUE']);
+                    if (d) {
+                        var months = this.monthNames();
+                        this.form.MONTH = months[d.getMonth()];
+                        this.form.YEAR = String(d.getFullYear());
+                    }
+                    this.form['DAY PROGRESS'] = this.calcDayProgress();
+                },
+                // Dipanggil saat user mengubah dropdown MONTH / YEAR -> DATE ISSUE ikut disesuaikan
+                applyMonthYear() {
+                    if (!this.form) return;
+                    var months = this.monthNames();
+                    var mi = months.indexOf(this.form.MONTH);
+                    var y = parseInt(this.form.YEAR, 10);
+                    if (mi === -1 || isNaN(y)) return;
+
+                    var month = mi + 1;
+                    var maxDay = new Date(y, month, 0).getDate(); // jumlah hari pada bulan tersebut
+
+                    // Pertahankan tanggal (day) yang sedang dipilih, kalau ada
+                    var cur = this.parseDate(this.form['DATE ISSUE']);
+                    var day = cur ? cur.getDate() : new Date().getDate();
+                    // Clamp: mis. 31 January -> February menjadi 28/29
+                    day = Math.min(Math.max(day, 1), maxDay);
+
+                    this.form['DATE ISSUE'] = String(y) + '-' + ('0' + month).slice(-2) + '-' + ('0' + day).slice(-2);
+                    this.form['DAY PROGRESS'] = this.calcDayProgress();
+                },
+                get monthOptions() {
+                    var months = this.monthNames();
+                    // Kalau data lama berisi nilai di luar daftar (mis. "11"), tetap ditampilkan
+                    if (this.form && this.form.MONTH && months.indexOf(this.form.MONTH) === -1) {
+                        return [this.form.MONTH].concat(months);
+                    }
+                    return months;
+                },
+                get yearOptions() {
+                    var self = this;
+                    var nowY = new Date().getFullYear(); // realtime: mengikuti tahun berjalan
+                    var from = nowY - 5;
+                    var to = nowY + 2;
+                    var years = [];
+
+                    for (var y = from; y <= to; y++) years.push(String(y));
+
+                    // Pastikan tahun data lama / tahun terpilih selalu ada di daftar
+                    var extra = [];
+                    if (this.form && this.form.YEAR) extra.push(String(this.form.YEAR));
+                    (this.records || []).forEach(function (r) {
+                        var v = String((r && r.YEAR) || '').trim();
+                        if (/^\d{4}$/.test(v)) extra.push(v);
+                    });
+                    extra.forEach(function (v) {
+                        if (years.indexOf(v) === -1) years.push(v);
+                    });
+
+                    return years.sort(function (a, b) { return parseInt(a, 10) - parseInt(b, 10); });
                 },
 
                 openModal() {
                     this.isEdit = false;
-                    const num = String(this.records.length + 1).padStart(3, '0');
-                    const today = new Date().toISOString().split('T')[0];
+                    const now = new Date();
+                    const today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
                     this.form = {
-                        'TASK ID': 'IT-IR-' + num,
+                        'TASK ID': this.generateUniqueTaskId(),
                         'DATE ISSUE': today,
                         'TARGET DATE': today,
                         'CATEGORY': 'FIXING',
@@ -391,10 +745,12 @@
                         'SOLVED DATE': '',
                         'REMARKS': '',
                         'DAY PROGRESS': '0',
-                        'MONTH': 'November',
-                        'YEAR': '2026',
+                        'MONTH': '',
+                        'YEAR': '',
                         'DATA QUALITY': 'OK'
                     };
+                    // Month & Year langsung terisi sesuai tanggal hari ini
+                    this.syncMonthYear();
                     this.showModal = true;
                 },
                 editRecord(r) { 
@@ -402,27 +758,10 @@
                     let formattedRecord = { ...r };
                     
                     const toDateInput = (val) => {
-                        if (!val) return '';
-                        let d = new Date(val);
-                        
-                        // Handle format DD/MM/YYYY atau DD/MM/YY jika new Date gagal
-                        if (isNaN(d.getTime()) && typeof val === 'string' && val.includes('/')) {
-                            const p = val.split('/');
-                            if (p.length === 3) {
-                                let day = p[0].padStart(2, '0');
-                                let month = p[1].padStart(2, '0');
-                                let year = p[2].length === 2 ? '20' + p[2] : p[2];
-                                d = new Date(year + '-' + month + '-' + day);
-                            }
-                        }
-                        
-                        if (isNaN(d.getTime())) return '';
-                        
-                        // Return YYYY-MM-DD
-                        const y = d.getFullYear();
-                        const m = ('0' + (d.getMonth() + 1)).slice(-2);
-                        const day = ('0' + d.getDate()).slice(-2);
-                        return y + '-' + m + '-' + day;
+                        // parseDate menangani ISO, DD-MM-YYYY, DD/MM/YYYY, Date object, dll.
+                        const d = this.parseDate(val);
+                        if (!d) return '';
+                        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
                     };
 
                     formattedRecord['DATE ISSUE'] = toDateInput(formattedRecord['DATE ISSUE']);
@@ -430,27 +769,102 @@
                     formattedRecord['SOLVED DATE'] = toDateInput(formattedRecord['SOLVED DATE']);
 
                     this.form = formattedRecord; 
+                    // Month/Year hanya diisi bila di sheet masih kosong (nilai lama tidak ditimpa)
+                    if (!this.form.MONTH || !this.form.YEAR) this.syncMonthYear();
                     this.form['DAY PROGRESS'] = this.calcDayProgress();
                     this.showModal = true; 
                 },
                 saveSettings() {
-                    localStorage.setItem('it_sheets_url', this.webAppUrl);
+                    var url = String(this.webAppUrl || '').trim();
+                    if (url && !/^https?:\/\//i.test(url)) {
+                        this.notification = 'URL harus diawali http:// atau https://';
+                        return;
+                    }
+                    this.webAppUrl = url;
+                    localStorage.setItem('it_sheets_url', url);
                     this.showSettings = false;
-                    this.notification = 'Google Sheets Web App URL berhasil disimpan!';
+                    this.notification = url ? 'Google Sheets Web App URL berhasil disimpan!' : 'URL dikosongkan: mode offline (hanya localStorage).';
+                    if (url) this.flushSync();
+                },
+
+                // === Antrean sync (tahan offline / gagal jaringan) ==============
+                // Setiap perubahan (save/delete) dicatat dulu di localStorage, baru
+                // dikirim ke Apps Script. Kalau gagal, item tetap di antrean dan
+                // dicoba lagi saat app dibuka, saat jaringan kembali, atau via
+                // tombol "Kirim ulang sekarang" di Settings.
+                readSyncQueue() {
+                    try {
+                        var q = JSON.parse(localStorage.getItem('it_sync_queue') || '[]');
+                        return Array.isArray(q) ? q : [];
+                    } catch (e) { return []; }
+                },
+                writeSyncQueue(q) {
+                    localStorage.setItem('it_sync_queue', JSON.stringify(q));
+                    this.syncPending = q.length;
+                },
+                enqueueSync(op) {
+                    var q = this.readSyncQueue();
+                    var key = op.action === 'delete' ? op.taskId : (op.record && op.record['TASK ID']);
+                    // Operasi untuk task yang sama digabung: yang terbaru menang
+                    if (key) {
+                        q = q.filter(function (it) {
+                            var ik = it.action === 'delete' ? it.taskId : (it.record && it.record['TASK ID']);
+                            return String(ik) !== String(key);
+                        });
+                    }
+                    op.ts = new Date().toISOString();
+                    q.push(op);
+                    this.writeSyncQueue(q);
+                    return this.flushSync();
+                },
+                postSync(op) {
+                    var formData = new URLSearchParams();
+                    formData.append('payload', JSON.stringify(op));
+                    return fetch(this.webAppUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                        body: formData.toString()
+                    });
+                },
+                async flushSync() {
+                    var q = this.readSyncQueue();
+                    if (!q.length) { this.syncPending = 0; return; }
+                    if (!this.webAppUrl || !String(this.webAppUrl).startsWith('http')) return;
+
+                    var remaining = [];
+                    var sent = 0;
+                    for (var i = 0; i < q.length; i++) {
+                        try {
+                            await this.postSync(q[i]);
+                            sent++;
+                        } catch (err) {
+                            console.error('Sync gagal, item dikembalikan ke antrean:', err);
+                            remaining.push(q[i]);
+                        }
+                    }
+                    this.writeSyncQueue(remaining);
+
+                    if (sent && remaining.length === 0) {
+                        this.notification = 'Tersinkronisasi ke Google Sheets (' + sent + ' perubahan).';
+                    } else if (remaining.length) {
+                        this.notification = 'Tersimpan lokal. ' + remaining.length + ' perubahan belum terkirim ke Sheets (akan dicoba lagi otomatis).';
+                    }
                 },
                 saveRecord() {
+                    this.syncMonthYear(); // pastikan Month/Year selalu sinkron dengan Date Issue
                     this.form['DAY PROGRESS'] = this.calcDayProgress();
                     let recordToSave = { ...this.form };
                     
-                    // Ubah format tanggal ke DD-MM-YY sebelum dikirim ke Google Sheets
+                    // Tanggal dikirim ke Google Sheets sebagai ISO (YYYY-MM-DD).
+                    // PENTING: jangan kirim "DD-MM-YYYY" / "DD/MM/YYYY". Google Sheets
+                    // (locale US) membaca "01-12-2026" sebagai 12 Januari, bukan 1 Desember,
+                    // sehingga hari & bulan tertukar di Sheet. ISO (tahun dulu) tidak ambigu.
                     const toSheetDate = (val) => {
                         if (!val) return '';
-                        const d = new Date(val);
-                        if (isNaN(d.getTime())) return val;
-                        const day = ('0' + d.getDate()).slice(-2);
-                        const m = ('0' + (d.getMonth() + 1)).slice(-2);
-                        const y = d.getFullYear();
-                        return day + '-' + m + '-' + y;
+                        const d = this.parseDate(val);
+                        if (!d) return val;
+                        return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
                     };
 
                     recordToSave['DATE ISSUE'] = toSheetDate(recordToSave['DATE ISSUE']);
@@ -462,29 +876,24 @@
                         if(idx !== -1) this.records[idx] = recordToSave;
                         this.notification = 'Task diperbarui!';
                     } else {
+                        // Pengaman: bila ID ternyata sudah dipakai (mis. 2 tab dibuka bersamaan), generate ulang
+                        const isDuplicate = this.records.some(x =>
+                            String(x['TASK ID'] || '').trim().toUpperCase() === String(recordToSave['TASK ID'] || '').trim().toUpperCase());
+                        if (isDuplicate) {
+                            recordToSave['TASK ID'] = this.generateUniqueTaskId();
+                            this.form['TASK ID'] = recordToSave['TASK ID'];
+                        }
                         this.records.unshift(recordToSave);
                         this.notification = 'Task ditambahkan!';
                     }
+                    // Nomor ID baru benar-benar "dipesan" hanya setelah task disimpan,
+                    // jadi buka-tutup modal tanpa simpan tidak menaikkan nomor berikutnya.
+                    this.commitTaskId(recordToSave['TASK ID']);
                     localStorage.setItem('it_rec', JSON.stringify(this.records));
                     this.showModal = false;
 
-                    // Sync Save to Google Sheets
-                    if(this.webAppUrl && this.webAppUrl.startsWith('http')) {
-                        const formData = new URLSearchParams();
-                        formData.append('payload', JSON.stringify({ action: 'save', record: recordToSave }));
-
-                        fetch(this.webAppUrl, {
-                            method: 'POST',
-                            mode: 'no-cors',
-                            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                            body: formData.toString()
-                        }).then(() => {
-                            this.notification = 'Task tersimpan & tersinkronisasi ke Google Sheets!';
-                        }).catch(err => {
-                            console.error(err);
-                            this.notification = 'Tersimpan lokal, gagal sync ke Sheets.';
-                        });
-                    }
+                    // Simpan ke Google Sheets lewat antrean (aman saat offline)
+                    this.enqueueSync({ action: 'save', record: recordToSave });
                 },
                 deleteRecord(id) {
                     if(confirm('Hapus task ' + id + '?')) {
@@ -492,30 +901,59 @@
                         localStorage.setItem('it_rec', JSON.stringify(this.records));
                         this.notification = 'Task dihapus!';
 
-                        // Sync Delete to Google Sheets
-                        if(this.webAppUrl && this.webAppUrl.startsWith('http')) {
-                            const formData = new URLSearchParams();
-                            formData.append('payload', JSON.stringify({ action: 'delete', taskId: id }));
-
-                            fetch(this.webAppUrl, {
-                                method: 'POST',
-                                mode: 'no-cors',
-                                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                                body: formData.toString()
-                            }).then(() => {
-                                this.notification = 'Task terhapus dari aplikasi & Google Sheets!';
-                            }).catch(err => {
-                                console.error(err);
-                            });
-                        }
+                        // Hapus di Google Sheets lewat antrean yang sama
+                        this.enqueueSync({ action: 'delete', taskId: id });
                     }
                 },
+                // Selalu tampil DD/MM/YYYY (tidak pernah MM/DD/YYYY)
                 formatDate(dateStr) {
                     if (!dateStr) return '';
-                    const d = new Date(dateStr);
-                    if (isNaN(d.getTime())) return dateStr;
-                    return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear().toString().slice(-2);
+                    const d = this.parseDate(dateStr);
+                    if (!d) return dateStr;
+                    return ('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + d.getFullYear();
                 },
+                // "12 Jan 2026" -> konfirmasi tanggal tanpa ambiguitas
+                formatDateLong(dateStr) {
+                    const d = this.parseDate(dateStr);
+                    if (!d) return '';
+                    const bulan = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+                    return d.getDate() + ' ' + bulan[d.getMonth()] + ' ' + d.getFullYear();
+                },
+                // Input teks DD/MM/YYYY: sisipkan garis miring otomatis saat mengetik
+                onDateInput(field, ev) {
+                    const digits = String(ev.target.value || '').replace(/[^0-9]/g, '').slice(0, 8);
+                    let masked = digits;
+                    if (digits.length > 4) masked = digits.slice(0, 2) + '/' + digits.slice(2, 4) + '/' + digits.slice(4);
+                    else if (digits.length > 2) masked = digits.slice(0, 2) + '/' + digits.slice(2);
+                    if (ev.target.value !== masked) ev.target.value = masked;
+                    if (digits.length === 8) this.commitDate(field, ev);
+                },
+                // Simpan ke form sebagai ISO (YYYY-MM-DD) setelah divalidasi DD/MM/YYYY
+                commitDate(field, ev) {
+                    const txt = String(ev.target.value || '').trim();
+                    if (txt === '') { this.form[field] = ''; ev.target.value = ''; return true; }
+                    const parts = txt.split(/[^0-9]+/).filter(p => p !== '');
+                    let d = 0, m = 0, y = 0;
+                    if (parts.length === 3) {
+                        d = parseInt(parts[0], 10); m = parseInt(parts[1], 10); y = parseInt(parts[2], 10);
+                        if (String(parts[2]).length <= 2) y += (y < 70 ? 2000 : 1900); // 26 -> 2026
+                    } else {
+                        const digits = txt.replace(/[^0-9]/g, '');
+                        d = parseInt(digits.slice(0, 2), 10); m = parseInt(digits.slice(2, 4), 10); y = parseInt(digits.slice(4, 8), 10);
+                    }
+                    const maxDay = (m >= 1 && m <= 12 && y >= 1900 && y <= 2200) ? new Date(y, m, 0).getDate() : 0;
+                    if (!(d >= 1 && d <= maxDay)) {
+                        this.notification = 'Tanggal tidak valid. Pakai format DD/MM/YYYY (contoh 12/01/2026).';
+                        ev.target.value = this.formatDate(this.form[field]);
+                        return false;
+                    }
+                    this.form[field] = y + '-' + ('0' + m).slice(-2) + '-' + ('0' + d).slice(-2);
+                    ev.target.value = this.formatDate(this.form[field]);
+                    if (field === 'DATE ISSUE') this.syncMonthYear();
+                    return true;
+                },
+
+
 
 
                 exportCSV() {
@@ -525,6 +963,8 @@
                     this.records.forEach(r => {
                         csv += headers.map(h => {
                             let v = r[h] || '';
+                            // Tanggal di CSV juga DD/MM/YYYY (bukan MM/DD/YYYY)
+                            if (v && (h === 'DATE ISSUE' || h === 'TARGET DATE' || h === 'SOLVED DATE')) v = this.formatDate(v);
                             if(typeof v === 'string' && (v.includes(',') || v.includes('"'))) v = '"' + v.replace(/"/g, '""') + '"';
                             return v;
                         }).join(',') + '\n';

@@ -6,6 +6,8 @@ module.exports = `
                     this.records.forEach(r => {
                         csv += headers.map(h => {
                             let v = r[h] || '';
+                            // Tanggal di CSV juga DD/MM/YYYY (bukan MM/DD/YYYY)
+                            if (v && (h === 'DATE ISSUE' || h === 'TARGET DATE' || h === 'SOLVED DATE')) v = this.formatDate(v);
                             if(typeof v === 'string' && (v.includes(',') || v.includes('"'))) v = '"' + v.replace(/"/g, '""') + '"';
                             return v;
                         }).join(',') + '\\n';
