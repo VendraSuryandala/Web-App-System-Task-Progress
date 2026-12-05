@@ -126,9 +126,9 @@ module.exports = `
                 // Satu sumber warna supaya badge di tabel dan warna input di form selalu sama.
                 // Dikirim sebagai inline style agar tidak bergantung pada class dinamis Tailwind.
                 CATEGORY_COLORS: {
-                    'FIXING':      { fg: '#be123c', bg: '#fff1f2', bd: '#fecdd3' }, // rose
+                    'FIXING':      { fg: '#9333ea', bg: '#faf5ff', bd: '#e9d5ff' }, // ungu muda (purple)
                     'MAINTENANCE': { fg: '#b45309', bg: '#fffbeb', bd: '#fde68a' }, // amber
-                    'TRAINING':    { fg: '#6d28d9', bg: '#f5f3ff', bd: '#ddd6fe' }, // violet
+                    'TRAINING':    { fg: '#c2410c', bg: '#fff7ed', bd: '#fed7aa' }, // orange
                     'PROJECT':     { fg: '#1d4ed8', bg: '#eff6ff', bd: '#bfdbfe' }, // blue
                     'DESIGN':      { fg: '#a21caf', bg: '#fdf4ff', bd: '#f5d0fe' }, // fuchsia
                     'DAILY CASE':  { fg: '#0f766e', bg: '#f0fdfa', bd: '#99f6e4' }  // teal
