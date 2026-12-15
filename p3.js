@@ -233,7 +233,7 @@ module.exports = `
                                     <select x-model="form.STATUS"
                                             class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-800 outline-none transition focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
                                         <option value="DONE">DONE</option>
-                                        <option value="IN PROGRESS">IN PROGRESS</option>
+                                        <option value="PROGRESS">PROGRESS</option>
                                     </select>
                                 </div>
                                 <div class="min-w-0">

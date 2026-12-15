@@ -14,7 +14,7 @@ module.exports = `
                         'TASK DESCRIPTION': '',
                         'ACTION PLAN': '',
                         'ACTION TAKEN': '',
-                        'STATUS': 'IN PROGRESS',
+                        'STATUS': 'PROGRESS',
                         'CRITICAL ISSUE? (YES/NO)': 'NO',
                         'PIC': '',
                         'SOLVED DATE': '',
