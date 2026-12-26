@@ -22,12 +22,43 @@ module.exports = `
                     this.notification = 'CSV berhasil di-export!';
                 },
                 get filteredRecords() {
-                    return this.records.filter(r => {
+                    let filtered = this.records.filter(r => {
                         const s = this.search.toLowerCase();
                         const matchS = !s || Object.values(r).some(v => String(v).toLowerCase().includes(s));
                         const matchSt = !this.filterStatus || r.STATUS === this.filterStatus;
-                        return matchS && matchSt;
+                        
+                        // Filter Tanggal
+                        let matchDate = true;
+                        if (this.dateStart || this.dateEnd) {
+                            const issueDate = this.parseDate(r['DATE ISSUE']);
+                            if (issueDate) {
+                                if (this.dateStart) {
+                                    const ds = new Date(this.dateStart);
+                                    ds.setHours(0,0,0,0);
+                                    if (issueDate < ds) matchDate = false;
+                                }
+                                if (this.dateEnd) {
+                                    const de = new Date(this.dateEnd);
+                                    de.setHours(23,59,59,999);
+                                    if (issueDate > de) matchDate = false;
+                                }
+                            } else {
+                                // Jika tidak ada tanggal, abaikan jika filter aktif
+                                matchDate = false;
+                            }
+                        }
+                        
+                        return matchS && matchSt && matchDate;
                     });
+
+                    // Sorting
+                    filtered.sort((a, b) => {
+                        const da = this.parseDate(a['DATE ISSUE']) || new Date(0);
+                        const db = this.parseDate(b['DATE ISSUE']) || new Date(0);
+                        return this.sortOrder === 'newest' ? db - da : da - db;
+                    });
+
+                    return filtered;
                 }
             }
         }

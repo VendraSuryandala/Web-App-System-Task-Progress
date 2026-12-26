@@ -142,10 +142,12 @@ module.exports = `
                                                @blur="commitDate('DATE ISSUE', $event)"
                                                @keydown.enter.prevent="$event.target.blur()"
                                                class="w-full min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-wide text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                                        <div class="relative w-11 shrink-0">
-                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"><i class="fa-solid fa-calendar-days"></i></span>
+                                        <div class="relative w-11 shrink-0 cursor-pointer group" @click="$el.querySelector('input[type=date]').showPicker()">
                                             <input type="date" x-model="form['DATE ISSUE']" @change="syncMonthYear()" aria-label="Pilih Date Issue dari kalender"
-                                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                                   class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-200 group-hover:text-blue-600">
+                                                <i class="fa-solid fa-calendar-days"></i>
+                                            </span>
                                         </div>
                                     </div>
                                     <p class="mt-1.5 text-[11px] text-slate-500" x-show="form['DATE ISSUE']">Terbaca: <span class="font-semibold text-slate-700" x-text="formatDateLong(form['DATE ISSUE'])"></span></p>
@@ -159,10 +161,12 @@ module.exports = `
                                                @blur="commitDate('TARGET DATE', $event)"
                                                @keydown.enter.prevent="$event.target.blur()"
                                                class="w-full min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-wide text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                                        <div class="relative w-11 shrink-0">
-                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"><i class="fa-solid fa-calendar-days"></i></span>
+                                        <div class="relative w-11 shrink-0 cursor-pointer group" @click="$el.querySelector('input[type=date]').showPicker()">
                                             <input type="date" x-model="form['TARGET DATE']" aria-label="Pilih Target Date dari kalender"
-                                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                                   class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-200 group-hover:text-blue-600">
+                                                <i class="fa-solid fa-calendar-days"></i>
+                                            </span>
                                         </div>
                                     </div>
                                     <p class="mt-1.5 text-[11px] text-slate-500" x-show="form['TARGET DATE']">Terbaca: <span class="font-semibold text-slate-700" x-text="formatDateLong(form['TARGET DATE'])"></span></p>
@@ -176,10 +180,12 @@ module.exports = `
                                                @blur="commitDate('SOLVED DATE', $event)"
                                                @keydown.enter.prevent="$event.target.blur()"
                                                class="w-full min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-wide text-slate-800 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
-                                        <div class="relative w-11 shrink-0">
-                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors hover:bg-slate-200"><i class="fa-solid fa-calendar-days"></i></span>
+                                        <div class="relative w-11 shrink-0 cursor-pointer group" @click="$el.querySelector('input[type=date]').showPicker()">
                                             <input type="date" x-model="form['SOLVED DATE']" aria-label="Pilih Solved Date dari kalender"
-                                                   class="absolute inset-0 w-full h-full opacity-0 cursor-pointer">
+                                                   class="absolute inset-0 w-full h-full opacity-0 pointer-events-none">
+                                            <span class="flex items-center justify-center w-full h-full rounded-xl border border-slate-200 bg-slate-100 text-slate-500 transition-colors group-hover:bg-slate-200 group-hover:text-blue-600">
+                                                <i class="fa-solid fa-calendar-days"></i>
+                                            </span>
                                         </div>
                                     </div>
                                     <p class="mt-1.5 text-[11px] text-slate-500" x-show="form['SOLVED DATE']">Terbaca: <span class="font-semibold text-slate-700" x-text="formatDateLong(form['SOLVED DATE'])"></span></p>

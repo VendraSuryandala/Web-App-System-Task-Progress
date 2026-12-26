@@ -9,12 +9,23 @@ module.exports = `
                         </span>
                         <input type="text" x-model="search" placeholder="Cari task..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:border-blue-500">
                     </div>
-                    <select x-model="filterStatus" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+                    <select x-model="filterStatus" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500">
                         <option value="">Semua Status</option>
                         <option value="DONE">DONE</option>
                         <option value="PROGRESS">PROGRESS</option>
                         <option value="PENDING">PENDING</option>
                     </select>
+                    <select x-model="sortOrder" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:border-blue-500">
+                        <option value="newest">Terbaru</option>
+                        <option value="oldest">Terlama</option>
+                    </select>
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1">
+                        <span class="text-[10px] font-bold uppercase text-slate-400">Range:</span>
+                        <input type="date" x-model="dateStart" class="bg-transparent text-sm outline-none focus:text-blue-600" title="Tanggal Mulai">
+                        <span class="text-slate-300">-</span>
+                        <input type="date" x-model="dateEnd" class="bg-transparent text-sm outline-none focus:text-blue-600" title="Tanggal Akhir">
+                        <button x-show="dateStart || dateEnd" @click="dateStart = ''; dateEnd = ''" class="text-slate-400 hover:text-rose-500 transition-colors"><i class="fa-solid fa-circle-xmark"></i></button>
+                    </div>
                 </div>
                 <div class="flex items-center gap-2 w-full lg:w-auto justify-end">
                     <button @click="openModal()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-medium transition flex items-center gap-2 shadow-sm"><i class="fa-solid fa-plus"></i> Tambah Task</button>
@@ -81,6 +92,9 @@ module.exports = `
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" :style="categoryBadgeStyle('PROJECT')">PROJECT</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" :style="categoryBadgeStyle('DESIGN')">DESIGN</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" :style="categoryBadgeStyle('DAILY CASE')">DAILY CASE</span>
+                                <button @click="exportCSV()" class="ml-4 px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold transition flex items-center gap-1.5 shadow-sm">
+                                    <i class="fa-solid fa-file-csv"></i> EXPORT CSV
+                                </button>
                             </div>
                         </div>
                         <span class="flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-arrows-left-right text-slate-400"></i> Geser tabel ke kanan untuk detail lainnya</span>
