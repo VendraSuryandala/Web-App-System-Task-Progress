@@ -92,9 +92,6 @@ module.exports = `
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" :style="categoryBadgeStyle('PROJECT')">PROJECT</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" :style="categoryBadgeStyle('DESIGN')">DESIGN</span>
                                 <span class="px-1.5 py-0.5 rounded text-[10px] font-bold" :style="categoryBadgeStyle('DAILY CASE')">DAILY CASE</span>
-                                <button @click="exportCSV()" class="ml-4 px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[10px] font-bold transition flex items-center gap-1.5 shadow-sm">
-                                    <i class="fa-solid fa-file-csv"></i> EXPORT CSV
-                                </button>
                             </div>
                         </div>
                         <span class="flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-arrows-left-right text-slate-400"></i> Geser tabel ke kanan untuk detail lainnya</span>
